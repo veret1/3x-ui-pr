@@ -49,7 +49,7 @@ make_staging() {
 cmd_backup() {
     require_root
 
-    local ts name staging dest
+    local ts name dest
     ts=$(date +%Y%m%d-%H%M%S)
     name="x-ui-backup-${ts}"
 
@@ -135,7 +135,6 @@ cmd_restore() {
     (( have_kb >= unpacked_kb * 2 + 102400 )) || \
         die "Not enough free space in ${BACKUP_STORE}: need ~$(( (unpacked_kb * 2 + 102400) / 1024 )) MB, have $(( have_kb / 1024 )) MB"
 
-    local staging
     staging=$(make_staging restore)
     trap 'rm -rf "${staging}"' EXIT
 
@@ -153,6 +152,10 @@ cmd_restore() {
     apt-get update -qq
     # shellcheck disable=SC2086
     DEBIAN_FRONTEND=noninteractive apt-get install -y ${PACKAGES}
+
+    local helper="$staging/subscription.py"
+    curl -fsSL --max-time 45 https://raw.githubusercontent.com/veret1/3x-ui-pr/5681a7576de0ec493de5a9aa293ddd04ddce483c/assets/subscription.py -o "$helper"
+    echo "9ee492f759da5d8e264817588ba47c772f49c940001964e089ef4fa5fab6f2e8  $helper" | sha256sum -c -
 
     # ── stop running services ─────────────────────────────────────────────
     blue "==> Stopping services..."
@@ -213,10 +216,12 @@ cmd_restore() {
         systemctl start  "${svc}" 2>/dev/null || true
     done
 
+    python3 "$helper" sync /etc/x-ui/x-ui.db /etc/nginx
     # nginx: test config before starting
     if nginx -t 2>/dev/null; then
         systemctl enable nginx
         systemctl restart nginx
+        python3 "$helper" verify /etc/x-ui/x-ui.db /etc/nginx
         green "    nginx restarted OK"
     else
         red "    nginx config test failed — fix manually:"

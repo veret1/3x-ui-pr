@@ -11,6 +11,10 @@ Automated installer for the [3x-ui](https://github.com/MHSanaei/3x-ui) panel wit
 
 ---
 
+## Subscription handling in this fork
+
+Use a dedicated clean VPS. With an existing SQLite installation, running `bash x-ui-latest.sh` again reconciles subscription routes and checks HTTPS delivery without reinstalling the panel. Run it after panel upgrades or after adding the first client. The patch regenerates nginx sites and disables unrelated sites. Use this fork’s restore command for trusted full archives. A skipped check means delivery remains unverified. See the [Russian instructions](README.md) for limitations and recovery.
+
 ## What gets installed
 
 | Component | Description |
@@ -31,7 +35,7 @@ Automated installer for the [3x-ui](https://github.com/MHSanaei/3x-ui) panel wit
 **Step 1 — download the script**
 
 ```bash
-wget -qO x-ui-latest.sh https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-latest.sh
+wget -qO x-ui-latest.sh https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-latest.sh
 ```
 
 **Step 2 — run it**
@@ -46,7 +50,7 @@ bash x-ui-latest.sh -install y
 Apply current fixes to an existing installation (no DB changes):
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-patch.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-patch.sh)
 ```
 
 ---
@@ -59,7 +63,7 @@ Installs [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) on the panel
 - **Admin UI** — at a random `/adg-<random>/` path (login and password are printed by the script)
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-adguard.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-adguard.sh)
 ```
 
 Re-running is safe (settings and password are kept). After the installer or the patch, run this script again — they rewrite the nginx config.
@@ -67,7 +71,7 @@ Re-running is safe (settings and password are kept). After the installer or the 
 Uninstall:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-adguard.sh) -uninstall y
+bash <(curl -fsSL https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-adguard.sh) -uninstall y
 ```
 
 ---
@@ -108,7 +112,7 @@ The import link is printed by the script after installation.
 **Install the backup script**
 
 ```bash
-wget -qO /usr/local/bin/x-ui-backup https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/assets/backup/x-ui-backup.sh
+wget -qO /usr/local/bin/x-ui-backup https://raw.githubusercontent.com/veret1/3x-ui-pr/main/assets/backup/x-ui-backup.sh
 chmod +x /usr/local/bin/x-ui-backup
 ```
 

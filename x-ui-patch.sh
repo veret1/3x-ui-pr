@@ -10,12 +10,12 @@
 #   6. Replaces fake cover site with a current one
 #
 # Usage:
-#   wget -qO x-ui-patch.sh https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-patch.sh
+#   wget -qO x-ui-patch.sh https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-patch.sh
 #   bash x-ui-patch.sh
 set -Eeuo pipefail
 
 XUIDB="/etc/x-ui/x-ui.db"
-GITHUB_RAW="https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main"
+GITHUB_RAW="https://raw.githubusercontent.com/veret1/3x-ui-pr/main"
 FAKE_SITE_COUNT=50
 LIB_DIR="/usr/local/lib/3x-ui-pro"
 DIAG_ROOT="/var/www/diagnostics"
@@ -194,6 +194,13 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -q mtr-tiny python3 curl wget 
 # ─────────────────────────────────────────────────────────────────────────────
 # NGINX CONFIGS
 # ─────────────────────────────────────────────────────────────────────────────
+helper=$(mktemp) || exit 1
+trap 'rm -f "$helper"' EXIT
+curl -fsSL --max-time 45 "https://raw.githubusercontent.com/veret1/3x-ui-pr/5681a7576de0ec493de5a9aa293ddd04ddce483c/assets/subscription.py" -o "$helper" || exit 1
+echo "9ee492f759da5d8e264817588ba47c772f49c940001964e089ef4fa5fab6f2e8  $helper" | sha256sum -c - || exit 1
+backup=$(mktemp -d /root/x-ui-nginx.XXXXXXXX)
+cp -a /etc/nginx "$backup/"
+blue "Saved nginx configuration in $backup"
 blue "Regenerating nginx configs..."
 
 mkdir -p /etc/nginx/stream-enabled /etc/nginx/snippets \
@@ -725,9 +732,11 @@ fi
 # ─────────────────────────────────────────────────────────────────────────────
 # NGINX TEST & RELOAD
 # ─────────────────────────────────────────────────────────────────────────────
+python3 "$helper" sync "$XUIDB" /etc/nginx
 blue "Testing nginx config..."
 if nginx -t 2>&1 | grep -q successful; then
     systemctl reload nginx
+    python3 "$helper" verify "$XUIDB" /etc/nginx
     green "nginx reloaded OK."
 else
     red "nginx config test failed — check errors above."

@@ -11,6 +11,21 @@
 
 ---
 
+## Подписка в форке veret1
+
+Исходный проект — [mozaroc/3x-ui-pro](https://github.com/mozaroc/3x-ui-pro). Для установки и восстановления используйте файлы этого форка.
+
+- **Новый VPS.** Используйте выделенный сервер без других сайтов. Установщик меняет nginx и сетевые настройки. Создайте клиента с доступом хотя бы к одному входящему подключению и повторите запуск для проверки HTTPS.
+- **Повторный запуск** `bash x-ui-latest.sh` при существующей базе SQLite проверяет маршрут, выполняет `nginx -t`, перечитывает конфигурацию и проверяет подписку. Он сохраняет базу и не обновляет бинарник панели. После обновления самой панели повторите эту команду.
+- **Перенос на новый VPS.** Сохраните архив вне старого сервера. Перенесите DNS обоих доменов и восстановите полный доверенный архив командой `x-ui-backup restore /путь/к/архиву.tar.gz` из раздела ниже. Не запускайте чистую установку поверх архива. Проверьте DNS и сертификаты перед проверкой публичного адреса.
+- **Если восстановили только базу** поверх настроенного сервера, проверьте домены и сертификаты и выполните патч ниже. Он заново создаёт конфигурацию из текущих портов и путей. Патч сохраняет копию nginx в `/root/x-ui-nginx.*`, перезаписывает сайты и отключает сторонние конфигурации.
+
+Если опубликованный путь `subURI` отличается от `subPath`, nginx перенаправляет запрос внутри основного сайта, сохраняя идентификатор клиента и параметры. База при этом не меняется. Поддерживаются локальный домен панели, HTTPS на 443 и одноуровневые пути из букв ASCII, цифр, дефиса и подчёркивания. При конфликте проверьте существующие правила вручную. Откат при ошибке `nginx -t` касается только правки маршрута.
+
+Проверка выбирает одного включённого клиента. Успех — `HTTPS 200, nodes: N` с ненулевым числом узлов. При `SKIP` нет подходящего клиента, выдача ещё не подтверждена. При ошибке проверьте срок действия, лимиты, привязки клиента и доступность домена с сервера. Проверка не измеряет доступность самих VPN-узлов.
+
+Локальный тест из корня проекта — `python3 tests/subscription.py`. Нужны nginx, OpenSSL и Python 3. Тест использует временную SQLite, локальный HTTPS и синтетического клиента. Полная установка на Linux в него не входит.
+
 ## Что устанавливается
 
 | Компонент | Описание |
@@ -31,7 +46,7 @@
 **Шаг 1 — скачать скрипт**
 
 ```bash
-wget -qO x-ui-latest.sh https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-latest.sh
+wget -qO x-ui-latest.sh https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-latest.sh
 ```
 
 **Шаг 2 — запустить**
@@ -46,7 +61,7 @@ bash x-ui-latest.sh
 Применить текущие фиксы к существующей установке (без изменений БД):
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-patch.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-patch.sh)
 ```
 
 ---
@@ -59,7 +74,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-
 - **Админка** — на случайном пути `/adg-<random>/` (логин и пароль выводит скрипт)
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-adguard.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-adguard.sh)
 ```
 
 Повторный запуск безопасен (настройки и пароль сохраняются). После установщика или патча запустите скрипт ещё раз — они перезаписывают конфиг nginx.
@@ -67,7 +82,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-
 Удаление:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-adguard.sh) -uninstall y
+bash <(curl -fsSL https://raw.githubusercontent.com/veret1/3x-ui-pr/main/x-ui-adguard.sh) -uninstall y
 ```
 
 ---
@@ -109,7 +124,7 @@ bash x-ui-latest.sh -uninstall y
 **Установить скрипт бэкапа**
 
 ```bash
-wget -qO /usr/local/bin/x-ui-backup https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/assets/backup/x-ui-backup.sh
+wget -qO /usr/local/bin/x-ui-backup https://raw.githubusercontent.com/veret1/3x-ui-pr/main/assets/backup/x-ui-backup.sh
 chmod +x /usr/local/bin/x-ui-backup
 ```
 

@@ -51,7 +51,7 @@ check_cpu
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 XUIDB="/etc/x-ui/x-ui.db"
-GITHUB_RAW="https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main"
+GITHUB_RAW="https://raw.githubusercontent.com/veret1/3x-ui-pr/main"
 FAKE_SITE_COUNT=50
 
 # ─── Default argument values ─────────────────────────────────────────────────
@@ -161,7 +161,8 @@ uninstall_xui() {
 
 if [[ ${UNINSTALL} == *"y"* ]]; then
     uninstall_xui
-    clear && msg_ok "Completely Uninstalled!" && exit 0
+    msg_ok "Completely Uninstalled!"
+    exit 0
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -823,7 +824,8 @@ configure_xui_db() {
 DELETE FROM "settings" WHERE "key" IN ("webCertFile","webKeyFile");
 
 INSERT INTO "settings" ("key","value") VALUES ("subPort",             '${sub_port}');
-UPDATE "settings" SET "value" = '/${sub_path}/' WHERE "key" = 'subPath';
+DELETE FROM "settings" WHERE "key" IN ('subPath','subURI');
+INSERT INTO "settings" ("key","value") VALUES ('subPath', '/${sub_path}/');
 INSERT INTO "settings" ("key","value") VALUES ("subURI",              '${sub_uri}');
 UPDATE "settings" SET "value" = '/${json_path}/' WHERE "key" = 'subJsonPath';
 INSERT INTO "settings" ("key","value") VALUES ("subJsonURI",          '${json_uri}');
@@ -1217,6 +1219,25 @@ show_results() {
 # MAIN
 # ─────────────────────────────────────────────────────────────────────────────
 main() {
+    helper=$(mktemp) || exit 1
+    trap 'rm -f "$helper"' EXIT
+    wget -q -T 45 -t 2 -O "$helper" "https://raw.githubusercontent.com/veret1/3x-ui-pr/5681a7576de0ec493de5a9aa293ddd04ddce483c/assets/subscription.py" || exit 1
+    echo "9ee492f759da5d8e264817588ba47c772f49c940001964e089ef4fa5fab6f2e8  $helper" | sha256sum -c - || exit 1
+
+    # Never run the destructive clean installer over an existing panel.
+    if [[ -e "$XUIDB" || -d /usr/local/x-ui || -d /etc/x-ui ]]; then
+        [[ -s "$XUIDB" ]] || { msg_err "Existing install without a usable SQLite DB. Stopping."; exit 1; }
+        msg_inf "Existing installation: checking subscription routes only."
+        python3 "$helper" sync "$XUIDB" /etc/nginx || exit 1
+        nginx -t && systemctl reload nginx || exit 1
+        python3 "$helper" verify "$XUIDB" /etc/nginx
+        return $?
+    fi
+
+    if [[ -d /etc/nginx/sites-enabled ]] && find /etc/nginx/sites-enabled -mindepth 1 ! -name default -print -quit | grep -q .; then
+        msg_err "Existing nginx sites detected. Use a clean VPS."
+        exit 1
+    fi
     validate_domains
     clean_previous_install
     install_packages
@@ -1243,6 +1264,9 @@ main() {
     fi
     x-ui restart
 
+    python3 "$helper" sync "$XUIDB" /etc/nginx || exit 1
+    nginx -t && systemctl reload nginx || exit 1
+    python3 "$helper" verify "$XUIDB" /etc/nginx || exit 1
     show_results
 }
 
